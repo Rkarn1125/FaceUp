@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FaceUp X — Cyber-Premium AI Aesthetic Lab</title>
+  <meta name="description" content="AI Facial Landmark Analysis & Feature Scoring powered by MediaPipe 468 3D Landmarks. Symmetry, Golden Ratio φ Alignment, Face Shape & Aesthetic Geometry." />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyber: {
+              obsidian: '#0A0C10',
+              slate: '#1A1D23',
+              cyan: '#00E5FF',
+              violet: '#BB86FC',
+              white: '#FFFFFF',
+              gray: '#B0B3B8'
+            }
+          },
+          fontFamily: {
+            display: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            body: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- FontAwesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- MediaPipe Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/face_mesh.js" crossorigin="anonymous"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen bg-[#0A0C10] text-slate-100 flex flex-col justify-between selection:bg-[#00E5FF] selection:text-black">
+
+  <!-- Header Navigation -->
+  <header class="sticky top-0 z-40 bg-[#0A0C10]/85 backdrop-blur-xl border-b border-cyan-500/10 px-6 lg:px-12 py-4">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+      
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#00E5FF] via-purple-600 to-[#BB86FC] p-0.5 shadow-lg shadow-cyan-500/20">
+          <div class="w-full h-full bg-[#0A0C10] rounded-[14px] flex items-center justify-center">
+            <i class="fas fa-microchip text-[#00E5FF] text-lg"></i>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold font-display tracking-tight text-white flex items-center gap-2">
+            FaceUp X <span class="text-[10px] font-mono text-[#00E5FF] px-2 py-0.5 rounded-full bg-[#00E5FF]/10 border border-[#00E5FF]/30 font-normal uppercase tracking-wider">Aesthetic Engine v2.0</span>
+          </h1>
+          <p class="text-xs text-[#B0B3B8] hidden sm:block">Medical-Grade 468-Point 3D Landmark Analytics</p>
+        </div>
+      </div>
+
+      <!-- Status Pill -->
+      <div class="flex items-center gap-2.5 bg-[#1A1D23]/90 px-4 py-2 rounded-full border border-slate-800 text-xs font-mono">
+        <span class="w-2 h-2 rounded-full bg-[#00E5FF] shadow-[0_0_10px_#00E5FF] animate-pulse"></span>
+        <span class="text-slate-300">Neural Engine Online</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Application Dashboard -->
+  <main class="max-w-7xl mx-auto px-6 lg:px-12 py-8 flex-1 w-full space-y-12">
+
+    <!-- Section 1: Camera Viewfinder Scan-Port & Controls -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- Scan-Port Viewfinder Container (Col 1-8) -->
+      <div id="dropZoneContainer" class="lg:col-span-8 glass-panel p-6 border border-cyan-500/20 space-y-6">
+        
+        <!-- Highly Defined Futuristic Scan-Port Panel -->
+        <div id="scanPortPanel" class="scan-port w-full aspect-[4/3] sm:aspect-[16/9] flex items-center justify-center">
+          
+          <!-- Webcam Video Feed -->
+          <video id="webcamFeed" autoplay playsinline muted class="w-full h-full object-cover rounded-xl"></video>
+
+          <!-- Uploaded Image Display Fallback -->
+          <img id="uploadedImageDisplay" class="hidden w-full h-full object-contain rounded-xl" alt="Uploaded Portrait" />
+
+          <!-- Real-time HUD Canvas Overlay -->
+          <canvas id="hudCanvas" class="absolute top-0 left-0 w-full h-full pointer-events-none rounded-xl z-10"></canvas>
+
+          <!-- Vibrant Laser Scan Overlay -->
+          <div id="laserScanOverlay" class="hidden absolute inset-0 bg-[#0A0C10]/70 backdrop-blur-xs z-20 flex-col items-center justify-between p-8">
+            <div class="w-full h-1 laser-beam absolute left-0 top-0" id="laserLine"></div>
+            <div class="mt-auto bg-[#1A1D23]/90 border border-[#00E5FF]/60 px-6 py-2.5 rounded-full shadow-[0_0_25px_rgba(0,229,255,0.3)] text-center backdrop-blur-md">
+              <span id="scanStatusText" class="text-xs text-[#00E5FF] font-mono font-bold tracking-widest uppercase animate-pulse">
+                ANALYZING 468 3D LANDMARKS...
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Toolbar / Action Controls below viewfinder -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+          
+          <!-- Primary Action Buttons -->
+          <div class="flex flex-wrap items-center gap-4">
+            <button id="analyzeBtn" class="btn-cyber-primary px-8 py-3.5 rounded-xl text-sm tracking-wider uppercase flex items-center gap-2.5">
+              <i class="fas fa-brain text-base"></i>
+              <span>Analyze Face</span>
+            </button>
+
+            <button id="retakeBtn" class="btn-cyber-secondary px-5 py-3.5 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center gap-2">
+              <i class="fas fa-rotate-left"></i>
+              <span>Reset / Scan Again</span>
+            </button>
+          </div>
+
+          <!-- Secondary Utilities -->
+          <div class="flex items-center gap-3">
+            <button id="uploadPhotoBtn" class="p-3.5 rounded-xl bg-[#1A1D23] hover:bg-slate-800 text-slate-300 text-xs border border-slate-700/60 transition-all flex items-center gap-2 interactive-label" title="Upload Photo">
+              <i class="fas fa-cloud-arrow-up text-sm text-[#BB86FC]"></i>
+              <span class="hidden sm:inline font-mono">Upload Photo</span>
+            </button>
+            <input type="file" id="imageFileInput" class="hidden" accept="image/*" />
+
+            <button id="toggleMeshBtn" class="p-3.5 rounded-xl bg-[#00E5FF] text-black text-xs font-bold border border-[#00E5FF]/60 transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(0,229,255,0.4)]" title="Toggle Landmark Wireframe">
+              <i class="fas fa-network-wired text-sm"></i>
+              <span class="hidden sm:inline font-mono">Mesh</span>
+            </button>
+
+            <button id="switchCamBtn" class="p-3.5 rounded-xl bg-[#1A1D23] hover:bg-slate-800 text-slate-300 text-xs border border-slate-700/60 transition-all sm:hidden" title="Switch Camera">
+              <i class="fas fa-camera-rotate"></i>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Quick Scan Protocol Sidebar (Col 9-12) -->
+      <div class="lg:col-span-4 space-y-6">
+        
+        <div class="glass-panel p-6 border border-cyan-500/15">
+          <h2 class="text-sm font-bold text-white font-display uppercase tracking-wider flex items-center gap-2.5 mb-4">
+            <i class="fas fa-circle-nodes text-[#00E5FF]"></i> Scan Protocol
+          </h2>
+          <ul class="text-xs text-[#B0B3B8] space-y-3">
+            <li class="flex items-start gap-2.5">
+              <i class="fas fa-check-double text-[#00E5FF] mt-0.5 text-xs"></i>
+              <span>Maintain direct, neutral facial gaze into camera.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <i class="fas fa-check-double text-[#00E5FF] mt-0.5 text-xs"></i>
+              <span>Ensure balanced, ambient front illumination.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <i class="fas fa-check-double text-[#00E5FF] mt-0.5 text-xs"></i>
+              <span>Keep hairline, cheekbones, and jawline unobstructed.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="glass-panel p-6 border border-cyan-500/15">
+          <h2 class="text-sm font-bold text-white font-display uppercase tracking-wider flex items-center gap-2.5 mb-4">
+            <i class="fas fa-cubes text-[#BB86FC]"></i> Active Computations
+          </h2>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-[#0A0C10]/80 border border-slate-800">
+              <div class="text-[#B0B3B8] text-[10px] uppercase font-mono">Bilateral Symmetry</div>
+              <div class="text-[#00E5FF] font-bold font-mono mt-0.5">Perpendicular Axis</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#0A0C10]/80 border border-slate-800">
+              <div class="text-[#B0B3B8] text-[10px] uppercase font-mono">Golden Ratio</div>
+              <div class="text-[#BB86FC] font-bold font-mono mt-0.5">φ = 1.61803</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#0A0C10]/80 border border-slate-800">
+              <div class="text-[#B0B3B8] text-[10px] uppercase font-mono">Shape Classifier</div>
+              <div class="text-emerald-400 font-bold font-mono mt-0.5">6 Morphologies</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#0A0C10]/80 border border-slate-800">
+              <div class="text-[#B0B3B8] text-[10px] uppercase font-mono">Angularity</div>
+              <div class="text-amber-400 font-bold font-mono mt-0.5">Gonial Slope</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Privacy Card -->
+        <div class="p-4 rounded-xl bg-[#00E5FF]/5 border border-[#00E5FF]/20 text-[11px] text-[#00E5FF] flex items-center gap-3 font-mono">
+          <i class="fas fa-lock text-[#00E5FF] text-base"></i>
+          <span>100% Client-Side Privacy. No image data is transmitted.</span>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Section 2: Aesthetic Analysis Report Dashboard (Initially Hidden) -->
+    <section id="reportSection" class="hidden space-y-8 pt-6 border-t border-slate-800/80">
+      
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold font-display tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-200 to-[#00E5FF]">
+            Aesthetic Geometry & Feature Report
+          </h2>
+          <p class="text-xs text-[#B0B3B8] font-mono mt-1">468-Point 3D Landmark Quantification & Geometric Proportions</p>
+        </div>
+
+        <button id="exportReportBtn" class="btn-cyber-secondary px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center gap-2">
+          <i class="fas fa-file-pdf text-[#00E5FF]"></i>
+          <span>Export PDF Report</span>
+        </button>
+      </div>
+
+      <!-- Top Row Cards: Overall Gauge & Face Shape -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+        
+        <!-- Overall Score Radial Gauge (Col 1-5) -->
+        <div class="md:col-span-5 glass-panel p-8 flex flex-col items-center justify-center text-center relative overflow-hidden border border-cyan-500/20">
+          <div class="absolute -top-16 -right-16 w-48 h-48 bg-[#00E5FF]/10 rounded-full blur-3xl"></div>
+          <div class="absolute -bottom-16 -left-16 w-48 h-48 bg-[#BB86FC]/10 rounded-full blur-3xl"></div>
+
+          <h3 class="text-xs font-bold text-[#B0B3B8] uppercase tracking-widest font-mono mb-4">Overall Harmony Rating</h3>
+
+          <!-- Circular SVG Radial Gauge -->
+          <div class="relative w-44 h-44 flex items-center justify-center my-3">
+            <svg class="w-full h-full" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="45" fill="none" stroke="#1A1D23" stroke-width="7"></circle>
+              <circle id="overallScoreCircle" class="gauge-ring" cx="50" cy="50" r="45" fill="none" stroke="url(#cyberNeonGrad)" stroke-width="7" stroke-dasharray="282.7" stroke-dashoffset="282.7" stroke-linecap="round"></circle>
+              <defs>
+                <linearGradient id="cyberNeonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#00E5FF" />
+                  <stop offset="100%" stop-color="#BB86FC" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="absolute flex flex-col items-center">
+              <span id="overallScoreValue" class="text-5xl font-extrabold font-mono text-white tracking-tighter">0</span>
+              <span class="text-[10px] text-[#00E5FF] font-mono tracking-widest uppercase mt-1">Score / 100</span>
+            </div>
+          </div>
+
+          <p class="text-xs text-[#B0B3B8] mt-4 max-w-xs">
+            Weighted synthesis of bilateral symmetry, golden ratio alignment, and facial third equilibrium.
+          </p>
+        </div>
+
+        <!-- Face Shape & Metrics Breakdown (Col 6-12) -->
+        <div class="md:col-span-7 glass-panel p-8 border border-cyan-500/20 flex flex-col justify-between space-y-6">
+          
+          <!-- Shape Header Badge with Geometric SVG Vector Diagram -->
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <span class="text-[10px] uppercase font-mono tracking-widest text-[#BB86FC] font-semibold">Morphology</span>
+              <div id="faceShapeBadge" class="text-2xl font-bold font-display text-[#00E5FF] mt-0.5">
+                Oval Shape
+              </div>
+              <p id="faceShapeDesc" class="text-xs text-[#B0B3B8] mt-1.5 leading-relaxed">
+                Harmonious classic balance with smooth cheek-to-jaw transition.
+              </p>
+            </div>
+
+            <!-- Geometric Vector SVG Container -->
+            <div id="faceShapeIconContainer" class="w-14 h-14 rounded-2xl bg-[#0A0C10] border border-cyan-500/30 flex items-center justify-center shadow-lg">
+              <!-- Dynamically populated SVG -->
+            </div>
+          </div>
+
+          <!-- Progress Bars Grid -->
+          <div class="space-y-4">
+            <!-- Symmetry Progress Bar -->
+            <div>
+              <div class="flex justify-between text-xs mb-1.5 font-mono">
+                <span class="text-slate-300">Bilateral Axis Symmetry</span>
+                <span id="symmetryScoreVal" class="text-[#00E5FF] font-bold">0%</span>
+              </div>
+              <div class="w-full bg-[#0A0C10] h-2.5 rounded-full overflow-hidden border border-slate-800">
+                <div id="symmetryProgressBar" class="bg-gradient-to-r from-[#00E5FF] to-teal-400 h-full rounded-full transition-all duration-1000" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Golden Ratio Progress Bar -->
+            <div>
+              <div class="flex justify-between text-xs mb-1.5 font-mono">
+                <span class="text-slate-300">Golden Ratio φ Alignment</span>
+                <span id="goldenRatioScoreVal" class="text-[#BB86FC] font-bold">0%</span>
+              </div>
+              <div class="w-full bg-[#0A0C10] h-2.5 rounded-full overflow-hidden border border-slate-800">
+                <div id="goldenRatioProgressBar" class="bg-gradient-to-r from-[#BB86FC] to-purple-400 h-full rounded-full transition-all duration-1000" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Thirds Harmony Progress Bar -->
+            <div>
+              <div class="flex justify-between text-xs mb-1.5 font-mono">
+                <span class="text-slate-300">Facial Thirds Proportions</span>
+                <span id="thirdsScoreVal" class="text-emerald-400 font-bold">0%</span>
+              </div>
+              <div class="w-full bg-[#0A0C10] h-2.5 rounded-full overflow-hidden border border-slate-800">
+                <div id="thirdsProgressBar" class="bg-gradient-to-r from-emerald-400 to-teal-300 h-full rounded-full transition-all duration-1000" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Jawline Angularity Progress Bar -->
+            <div>
+              <div class="flex justify-between text-xs mb-1.5 font-mono">
+                <span class="text-slate-300">Jawline Angularity & Definition</span>
+                <span id="chiseledScoreVal" class="text-amber-400 font-bold">0%</span>
+              </div>
+              <div class="w-full bg-[#0A0C10] h-2.5 rounded-full overflow-hidden border border-slate-800">
+                <div id="chiseledProgressBar" class="bg-gradient-to-r from-amber-400 to-yellow-300 h-full rounded-full transition-all duration-1000" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Anatomical Ratios & Symmetry Breakdown Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+        
+        <!-- Key Anatomical Ratios (Col 1-6) -->
+        <div class="md:col-span-6 glass-panel p-8 border border-cyan-500/20 space-y-5">
+          <h3 class="text-sm font-bold text-white font-display uppercase tracking-wider flex items-center gap-2.5">
+            <i class="fas fa-ruler-combined text-[#00E5FF]"></i> Anatomical Metric Metrics
+          </h3>
+
+          <div class="grid grid-cols-2 gap-4 text-xs font-mono">
+            <div class="p-4 rounded-xl bg-[#0A0C10]/90 border border-slate-800">
+              <span class="text-[#B0B3B8] text-[10px] uppercase">Length to Width</span>
+              <div id="lengthWidthRatioVal" class="text-[#00E5FF] font-bold text-base mt-1">1.45</div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#0A0C10]/90 border border-slate-800">
+              <span class="text-[#B0B3B8] text-[10px] uppercase">Gonial Jaw Angle</span>
+              <div id="gonialAngleVal" class="text-[#BB86FC] font-bold text-base mt-1">118°</div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#0A0C10]/90 border border-slate-800">
+              <span class="text-[#B0B3B8] text-[10px] uppercase">Facial Thirds</span>
+              <div class="flex items-center gap-1 text-emerald-400 font-bold text-sm mt-1">
+                <span id="thirdsUpperVal">33%</span> / <span id="thirdsMiddleVal">34%</span> / <span id="thirdsLowerVal">33%</span>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#0A0C10]/90 border border-slate-800">
+              <span class="text-[#B0B3B8] text-[10px] uppercase">Contour Profile</span>
+              <div id="contourTypeVal" class="text-amber-400 font-bold text-sm mt-1">Sculpted</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bilateral Symmetry Breakdown (Col 7-12) -->
+        <div class="md:col-span-6 glass-panel p-8 border border-cyan-500/20 space-y-5">
+          <h3 class="text-sm font-bold text-white font-display uppercase tracking-wider flex items-center gap-2.5">
+            <i class="fas fa-scale-balanced text-[#BB86FC]"></i> Bilateral Landmark Axis Variance
+          </h3>
+
+          <div id="symmetryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Dynamically rendered by UI.js -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Personalized Style & Aesthetic Recommendations -->
+      <div class="glass-panel p-8 border border-cyan-500/20 space-y-6">
+        <h3 class="text-sm font-bold text-white font-display uppercase tracking-wider flex items-center gap-2.5">
+          <i class="fas fa-lightbulb text-amber-400"></i> Tailored Style & Aesthetic Recommendations
+        </h3>
+
+        <div id="recommendationsList">
+          <!-- Dynamically rendered by UI.js -->
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-16 text-center text-xs text-[#B0B3B8] border-t border-slate-900/80 py-8 font-mono">
+    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <span class="font-display text-[#00E5FF] font-bold">FaceUp X Lab</span>
+        <span>— Dark Mode Cyber-Premium Aesthetic Engine</span>
+      </div>
+      <div>Powered by Google MediaPipe Face Mesh (468 3D Landmarks)</div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-8 right-8 z-50 flex flex-col gap-3 max-w-sm"></div>
+
+  <!-- App Loading Overlay -->
+  <div id="appLoadingOverlay" class="fixed inset-0 z-50 bg-[#0A0C10]/95 backdrop-blur-xl flex flex-col items-center justify-center p-6">
+    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#00E5FF] to-[#BB86FC] p-0.5 animate-spin mb-5 shadow-2xl shadow-cyan-500/40">
+      <div class="w-full h-full bg-[#0A0C10] rounded-[14px] flex items-center justify-center">
+        <i class="fas fa-circle-notch text-[#00E5FF] text-2xl"></i>
+      </div>
+    </div>
+    <span id="loadingOverlayMsg" class="text-xs font-mono text-[#00E5FF] font-bold tracking-widest uppercase">
+      INITIALIZING NEURAL ENGINE...
+    </span>
+  </div>
+
+  <!-- Main JavaScript App Module -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
